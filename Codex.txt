@@ -1,0 +1,65 @@
+Title:
+Frontend Platform Missing Documentation Evaluation
+
+Description:
+Assessment of input.md for undocumented or underspecified frontend-platform features (input.md (lines 1-69)). Focus is on gaps that block implementation/usage, reasonable inferences, clarifying questions, and noted ambiguities.
+
+Missing or Incomplete Items
+
+Runtime initialization contract (input.md (lines 29-35))
+
+Missing details / risks: No lifecycle description, dependency order (modules vs. i18n vs. auth), configuration inputs, or error handling, so feature modules cannot know when they are safe to register routes or access stores.
+Reasonable inference: Runtime likely bootstraps modules before rendering App and shares registries for routes/i18n/auth, but the exact API (functions, events) is unknown.
+Routing + server-side parity (input.md (lines 36-49))
+
+Missing details / risks: Route object schema is unclear (component string vs actual import); no guidance on loader/actions, nested routes, lazy modules, or how SSR handles navigation. “Server-side routing not documented” means SSR clients cannot mirror routing.
+Reasonable inference: Client uses createBrowserRouter from React Router 6, implying data routers; modules may contribute routes via runtime registration, but SSR pathway must use createMemoryRouter.
+State management usage (Zustand + Jotai) (input.md (lines 6-13))
+
+Missing details / risks: No store definitions, providers, or conventions for when to use Zustand vs. Jotai, so modules cannot read/update shared state without conflicts.
+Reasonable inference: Zustand probably holds global app shell state; Jotai may handle local atoms per module, but nothing confirms this.
+i18n system (input.md (lines 50-55))
+
+Missing details / risks: Only init snippet with empty messages; no format for locale files, async loading, namespace strategy, interpolation rules, or integration with modules/SSR. Missing fallback behavior may cause untranslated UI.
+Reasonable inference: Custom i18n likely expects JSON dictionaries per module, but keys, pluralization support, and runtime injection points remain unknown.
+Auth/MSAL integration (input.md (lines 57-60))
+
+Missing details / risks: No configuration (client ID, scopes), token acquisition strategy, interaction with routing (protected routes, silent refresh), or micro-frontend cross-module auth sharing. Without this, modules cannot initiate API calls securely.
+Reasonable inference: Auth provider probably wraps React Router context and exposes hooks, but this is not confirmed.
+Micro-frontend module contract (input.md (lines 62-66))
+
+Missing details / risks: “exposes field” is mentioned without schema, module loading protocol (federation? manifest?), dependency isolation, or communication patterns. Missing error handling and versioning cause integration failures.
+Reasonable inference: Modules reside under src/modules, dynamically imported via runtime; “exposes” suggests Module Federation, but Vite integration steps are unspecified.
+SSR workflow (input.md (lines 67-69))
+
+Missing details / risks: No entry files, hydration strategy, data prefetching, or how runtime double-init avoids duplicated side effects. Without SSR steps, developers cannot debug or extend server render.
+Reasonable inference: Vite SSR likely uses createServer hook with same runtime init on server/client, but the “run twice” remark suggests hydration mismatch mitigation—details absent.
+Module boundaries in folder structure (input.md (lines 16-27))
+
+Missing details / risks: Folder listing lacks purpose of pages/ vs modules/, what lives in runtime/, or naming/registration conventions, so contributors cannot place new features correctly.
+Reasonable inference: app/ hosts shell, modules/ for micro-frontends, but pages/ vs routes.ts relationship unclear.
+Items that cannot be inferred
+
+Exact runtime API shape (functions/events/config objects).
+Route definition contract for module-supplied components (string mapping, lazy import syntax).
+Auth flow specifics: which MSAL mode (redirect vs popup), token cache location, required scopes.
+Micro-frontend loading technology (Webpack Module Federation vs. custom manifest) and “exposes” schema.
+SSR double-initialization rationale and safeguards (idempotent hooks?).
+Clarifying Questions
+
+What is the precise interface for registering modules, routes, and i18n dictionaries with the runtime (method names, arguments, lifecycle events)?
+How should module routes specify components—string keys resolved by runtime, or direct React components? How are loaders/actions handled on both client and server?
+What are the responsibilities of pages/ vs modules/ directories, and how do they interact with routes.ts?
+How are Zustand stores and Jotai atoms organized? Are there shared providers or naming conventions to avoid collisions?
+What is the expected structure of locale files, how are messages loaded asynchronously, and how should SSR provide initial translations?
+Which MSAL configuration (authority, scopes, redirect URIs) is required, and how do modules access authenticated HTTP clients and handle token refresh failures?
+What does the “exposes” field in modules look like (JSON schema, module federation config), and how does the host discover/load these exposes at runtime?
+How should SSR be initialized on server and client? Why does runtime init “run twice,” and what must module authors do to keep side effects idempotent?
+Are there server-side routes or middleware that must mirror client routes, and how should 404/redirects be handled during SSR?
+Ambiguities or Inconsistencies
+
+Route objects mix component and module keys without describing mutual exclusivity or how components are resolved (input.md (lines 39-42)).
+Statement “Server-side routing not documented” contradicts claim of SSR support (input.md (line 13), input.md (line 48)), leaving unclear whether SSR is actually implemented.
+Runtime “may set up MSAL instance” yet Auth section separately wraps router (input.md (lines 29-35), input.md (lines 57-60)), causing confusion about where auth is initialized.
+Mention of “modules have ‘exposes’ field” without tying it to any build tool (Webpack vs. Vite) risks outdated guidance if Module Federation is not enabled in Vite (input.md (lines 62-66)).
+SSR note “Runtime init may need to run twice” lacks context, making it ambiguous whether this is intentional or a known bug (input.md (lines 67-69)).
