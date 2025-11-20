@@ -1,0 +1,312 @@
+User: Prompt:
+
+You are a senior frontend engineer. You are provided with the draft technical documentation of a complex frontend platform.
+
+Your task is to evaluate the documentation with a focus on Missing Documentation. Specifically:
+
+Identify every major feature, module, or API that has no documentation or incomplete documentation.
+
+For each missing or incomplete item, explain:
+
+What critical information is missing
+
+Why the missing information could prevent correct implementation or usage
+
+For items where reasonable inference is possible, provide your inference without hallucinating. Explicitly mark anything that cannot be reliably inferred.
+
+Provide a list of clarifying questions that should be sent back to the authors to complete the documentation.
+
+Highlight any potential inconsistencies, ambiguities, or outdated information that may affect usage.
+
+Your output should be structured as follows:
+
+Missing or Incomplete Items
+
+Description
+
+Missing details / risks
+
+Reasonable inference (if possible)
+
+Items that cannot be inferred
+
+Clarifying Questions
+
+Ambiguities or Inconsistencies
+
+Title:
+Frontend Platform Missing Documentation Evaluation
+
+Description:
+Evaluate the provided draft technical documentation of a complex frontend platform for completeness and clarity. Focus specifically on identifying major features, modules, or APIs that have no documentation or incomplete documentation. For each missing or unclear item, explain the potential risks, provide reasonable inferences where possible, and list clarifying questions that should be asked to the authors. Highlight any ambiguities, inconsistencies, or outdated information that could affect correct implementation. This evaluation measures the model's ability to detect missing critical documentation, reason safely without hallucinating, and communicate gaps effectively.
+
+GitHub Copilot: Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_11_20_case2/input.md)
+
+Title: Frontend Platform Missing Documentation Evaluation
+
+Description:
+Evaluate the provided draft technical documentation of a complex frontend platform for completeness and clarity. Focus specifically on identifying major features, modules, or APIs that are missing or under‑documented. For each, explain missing information and risk, give reasonable inferences where possible (explicitly mark what cannot be reliably inferred), list clarifying questions for the authors, and call out ambiguities or inconsistencies.
+
+Missing or Incomplete Items
+1) Module / Micro‑frontend contract (modules/ exposes)
+- Description
+  - "Modules have 'exposes' field" is mentioned but no contract or schema.
+- Missing details / risks
+  - No manifest/schema for module metadata, required fields, accepted types/structure of `exposes`.
+  - No lifecycle API (bootstrap/mount/unmount) or expected exports.
+  - No guidance on dependency sharing, versioning, and how to avoid duplicate React instances.
+  - Without these, authors cannot implement pluggable modules safely; runtime loads may fail, cause duplicate frameworks, CSS collisions, or runtime errors.
+- Reasonable inference
+  - Likely a Module Federation-like manifest: exposes => entry component; but this is not explicit.
+- Items that cannot be inferred
+  - Format of `exposes` (string vs object), expected export names, and the module handshake protocol.
+- Clarifying questions
+  - Provide the exact module manifest schema and examples.
+  - What lifecycle hooks must a module implement (if any)?
+  - How does runtime resolve/validate module version and shared deps?
+- Ambiguities or inconsistencies
+  - “Modules under /modules/ are loaded at runtime.” — ambiguous how they’re discovered, registered, and isolated.
+
+2) Runtime API and initialization sequence
+- Description
+  - Runtime layer responsibility is high-level described (loads modules, registers routes, initializes i18n).
+- Missing details / risks
+  - No public API docs: module registration function signatures, configuration options, initialization ordering, error/retry behavior, environment variables, and extension points (hooks/callbacks).
+  - No guarantees about idempotency, concurrency, or how runtime handles partial failures.
+  - Missing examples for extension authors and app integrators.
+  - Risk: wrong initialization order (e.g., i18n not ready before route rendering), race conditions, silent failures.
+- Reasonable inference
+  - Runtime probably exposes init(config) and registerModule(manifest) functions. But not guaranteed.
+- Items that cannot be inferred
+  - Exact method names, parameters, returned types/promises, error semantics, and lifecycle events.
+- Clarifying questions
+  - Provide runtime API reference (functions, signatures, types).
+  - Document expected init order and how to hook into it.
+- Ambiguities or inconsistencies
+  - “Runtime init may need to run twice” — unclear why and what the effects are.
+
+3) Routing surface & router features
+- Description
+  - `routes.ts` example and `createBrowserRouter` usage provided; server-side routing is "not documented".
+- Missing details / risks
+  - No schema for route entries (component vs module fields), lazy loading behavior, nested routes, route guards, route loaders/data fetching, error handling, route param patterns, or SSR route mapping.
+  - No examples of protected routes (auth integration).
+  - Risk: implementers will mismatch client and server routing, produce broken navigation or security holes.
+- Reasonable inference
+  - Uses react-router vX API; but exact features used (data routers, createBrowserRouter options) are unknown.
+- Items that cannot be inferred
+  - How route entries referencing `module` are resolved at runtime vs build time; server-side mapping.
+- Clarifying questions
+  - Define full route schema, fields and types and how `module` references are resolved.
+  - How are protected routes and redirects intended to be implemented? Any middleware API?
+- Ambiguities or inconsistencies
+  - `createBrowserRouter(routes)` is given but SSR route bootstrapping is missing — contradiction with SSR support claim.
+
+4) Server‑Side Rendering (SSR)
+- Description
+  - "SSR support (experimental)"; "Runtime init may need to run twice".
+- Missing details / risks
+  - No architecture: server entry, client entry, hydration strategy, how server handles data fetching, streaming, caching, error boundaries on server, cookie/token handling, authentication flows on server.
+  - No SSR lifecycle: how modules participate in server render, how runtime bootstraps on server vs client, how to avoid double side effects.
+  - Risks: memory leaks, double-initialization, incorrect auth behavior, SEO / crawler issues, different runtime outcomes client vs server.
+- Reasonable inference
+  - Vite SSR is used — probably using vite-plugin-ssr or custom; server and client entries exist.
+- Items that cannot be inferred
+  - Exact SSR framework, conventions for data loaders, and module-level SSR contracts.
+- Clarifying questions
+  - Provide SSR architecture diagram and step‑by‑step lifecycle for server and client.
+  - How are auth tokens passed to server renders? Are there special headers/cookies expected?
+  - Explain "runtime init may need to run twice" — when/why.
+- Ambiguities or inconsistencies
+  - SSR is experimental but unclear which features are supported — docs should denote supported subset.
+
+5) Authentication (MSAL-browser) integration details
+- Description
+  - "Auth layer wraps the router. Login may redirect the entire app. Silent login should work."
+- Missing details / risks
+  - No MSAL config (client ID, authority, scopes), flows supported (redirect vs popup), token storage, renewal strategy, multi-account handling, route protection API, how MSAL and SSR interplay, and interceptors for API calls.
+  - No rules for token lifetime, retry, error handling and logout.
+  - Risk: incorrect auth setup, tokens not refreshed, protected routes not enforced, insecure storage.
+- Reasonable inference
+  - Basic MSAL-browser setup is used; redirect flow likely default for full-page login.
+- Items that cannot be inferred
+  - Redirect paths, required MSAL options, and server involvement in auth.
+- Clarifying questions
+  - Which MSAL flows are supported and recommended? Provide config examples.
+  - How to protect routes / handle 401s? Is there an auth guard API?
+  - How should tokens be stored and refreshed? Any SSR-specific auth patterns?
+
+6) i18n (custom)
+- Description
+  - Basic init call shown, limited detail.
+- Missing details / risks
+  - No message structure, namespacing, locale resolution order, how messages are loaded (sync/async), pluralization rules, ICU support, interpolation rules, type contracts for translations, tooling (extractors), or fallback chain configuration.
+  - No guidelines for module-level i18n contributions or runtime merging.
+  - Risk: inconsistent translations, missing text at runtime, performance issues.
+- Reasonable inference
+  - Custom wrapper around common i18n patterns: messages object keyed by locale.
+- Items that cannot be inferred
+  - Format and structure of `messages`, whether there are namespaces or nested keys, and runtime lazy-loading.
+- Clarifying questions
+  - Show a full i18n config and message file example.
+  - How should feature modules contribute translations?
+  - Does the platform support ICU/pluralization/interpolation?
+
+7) State management (Zustand + Jotai)
+- Description
+  - Both libraries listed but no guidance on usage patterns.
+- Missing details / risks
+  - No rules when to use Zustand vs Jotai, shared/global vs local state guidelines, SSR hydration, cross-module atom/store sharing, persistence strategy, typing conventions, or devtools setup.
+  - Risk: inconsistent state patterns and duplication, hydration mismatch on SSR, bugs with synchronization.
+- Reasonable inference
+  - Zustand for global stores, Jotai for local/component-level atoms — typical but not explicit.
+- Items that cannot be inferred
+  - Whether libraries are used together within modules and how cross-module communication should be implemented.
+- Clarifying questions
+  - Provide recommended patterns and examples (when to use Zustand vs Jotai).
+  - How to handle state during SSR and cross-module state sharing?
+
+8) Build & developer tooling (Vite, micro‑frontend bundling, dev server)
+- Description
+  - Vite is listed; micro-frontend container exists.
+- Missing details / risks
+  - No build config details, polyfills, code splitting strategies, Module Federation (if used) config, bundling rules for shared dependencies, dev server behavior for modules, and instructions for adding modules to the dev environment.
+  - Risk: different builds across modules, dependency duplication, tests failing locally.
+- Reasonable inference
+  - Uses Vite with custom plugins for MFE; but specifics unknown.
+- Items that cannot be inferred
+  - Exact plugin set, Module Federation usage, dev workflow to register local modules.
+- Clarifying questions
+  - Provide `vite.config.*` samples, MFE build strategy, and local dev onboarding steps for module authors.
+
+9) Error handling, logging, observability
+- Description
+  - Not documented.
+- Missing details / risks
+  - No error boundary policy, telemetry/logging API, Sentry/monitoring integration, or guidelines for reporting errors across MF boundaries.
+  - Risk: inconsistent error reporting, hard-to-debug failures in production.
+- Reasonable inference
+  - There is likely a centralized error/telemetry system, but no evidence.
+- Items that cannot be inferred
+  - Which monitoring systems are integrated, and how to instrument modules.
+- Clarifying questions
+  - Describe expected error handling patterns and the monitoring stack.
+
+10) API client & data fetching patterns
+- Description
+  - Not documented.
+- Missing details / risks
+  - No standard HTTP client, hooks, caching, pagination, retry/backoff, GraphQL vs REST, authentication token attach rules, and error semantics.
+  - Risk: inconsistent network behavior, duplicated code, security holes (missing auth headers).
+- Reasonable inference
+  - Likely a wrapper exists but not mentioned.
+- Items that cannot be inferred
+  - Client library, expected request/response shapes, global interceptors.
+- Clarifying questions
+  - Is there a shared API client? Define its behavior, usage examples, and integration with auth.
+
+11) Theming / Design system / UI components
+- Description
+  - Not documented.
+- Missing details / risks
+  - No design system guidance, component library usage, style tokens, CSS-in-JS strategy, dark mode, or global styles ordering across microfrontends.
+  - Risk: inconsistent UI, CSS conflicts, poor UX integration.
+- Reasonable inference
+  - Likely a shared component library exists in the org but not documented here.
+- Items that cannot be inferred
+  - Exact component kit, theming API, and style isolation rules.
+- Clarifying questions
+  - Where is the design system documented? How should modules import shared UI library and styles?
+
+12) Testing strategy
+- Description
+  - Not documented.
+- Missing details / risks
+  - No unit/integration/E2E test frameworks, mocks for microfrontends, CI test steps, or recommended test coverage thresholds.
+  - Risk: regressions, untested integration points for MFE and SSR.
+- Reasonable inference
+  - Typical choices are Jest/Playwright or Cypress; not explicit.
+- Items that cannot be inferred
+  - Which testing frameworks and mocking strategies are standard.
+- Clarifying questions
+  - Document the testing stack, examples for module-level tests, and CI integration.
+
+13) CI / CD, deployment & release processes
+- Description
+  - Not documented.
+- Missing details / risks
+  - No deploy pipeline for microfrontends, versioning strategy, artifacts, release gating, or rollback strategies.
+  - Risk: deployments break host or modules, inconsistent releases across modules.
+- Reasonable inference
+  - Monorepo/independent deploys could be used; unknown.
+- Items that cannot be inferred
+  - Exact CI/CD tools and processes.
+- Clarifying questions
+  - How are modules deployed and discovered? Describe CI/CD workflow and versioning rules.
+
+14) Security and privacy considerations
+- Description
+  - Not documented.
+- Missing details / risks
+  - No guidance on CSP, XSS, cookie settings, CORS, token storage best practices, secure headers, third-party script policies, or how microfrontends affect security.
+  - Risk: vulnerabilities in production.
+- Reasonable inference
+  - Security is probably delegated to platform-level policy but not documented.
+- Items that cannot be inferred
+  - Required security headers and policies.
+- Clarifying questions
+  - Document security best practices and required HTTP/CSP headers for user-facing apps and modules.
+
+15) Miscellaneous platform APIs (feature flags, metrics, experiments)
+- Description
+  - Not present anywhere.
+- Missing details / risks
+  - No mention of feature flag service, analytics, AB testing APIs, and how to tie into platform-level services.
+  - Risk: inconsistent experiment implementations and missing telemetry.
+- Reasonable inference
+  - Not possible to assert existence.
+- Items that cannot be inferred
+  - Whether these systems exist and their APIs.
+- Clarifying questions
+  - Are there platform-level services for feature flags, analytics, and experiments? How should components integrate?
+
+Clarifying Questions (overall)
+- Provide a full platform architecture diagram (runtime, server, client, microfrontend container) and an end-to-end example of a module being developed, built, published, and loaded at runtime.
+- Provide full schema and concrete examples for:
+  - Module manifest / `exposes` field and expected exports (including types).
+  - Runtime API: function names, signatures, return types, and lifecycle methods.
+  - Complete route schema, including module route resolution rules and server-side mapping.
+  - SSR lifecycle: server entry, client entry, data fetch flow, and token propagation.
+  - MSAL configuration and auth/route protection recipes (redirect/popup, server considerations).
+  - i18n message format, extraction, and per-module message merging.
+  - State management recommended patterns and SSR hydration strategy.
+  - `vite.config` examples for host and module builds, dev server setup.
+  - Shared API client and token handling (interceptors and retry policy).
+  - Testing stack and CI steps.
+- For experimental/partial features (SSR, micro‑frontend support), mark status: supported/recommended/not-for-production. What known limitations exist?
+- Where is the design system / shared component library? Provide import patterns and style/theming rules.
+- Is there a standard set of observability tools (Sentry, metrics)? Provide instrumentation examples.
+
+Ambiguities or Inconsistencies
+- “SSR support (experimental)” vs using `createBrowserRouter` with no server routing docs — incomplete end-to-end SSR path.
+- Runtime “may set up MSAL instance” and “may need to run twice” — uncertain behavior and surprising side effects.
+- Routes example uses `component: 'Home'` (string) and `module: 'dashboard'` — need to standardize how components/modules are referenced (string alias vs actual component import).
+- Two state libraries listed (Zustand + Jotai) with no documentation on when to use which — this will create inconsistency.
+- i18n labeled “custom” but no tooling or file format — ambiguous translation workflow.
+- Micro‑frontend statements are high-level and inconsistent: "Modules under /modules/ are loaded at runtime" and "Dynamic import may be used" — unclear discovery and resolution contract.
+
+Summary / Next steps (recommended)
+- Produce a prioritized authoring checklist and minimal reference examples for:
+  1) Module manifest + lifecycle (top priority for MFE safety)
+  2) Runtime public API & lifecycle (init, register, error handling)
+  3) Routing schema + SSR mapping (client ↔ server parity)
+  4) Auth integration + protective routes (MSAL config)
+  5) i18n and state guidelines (patterns and examples)
+- Once those are documented, expand to include build/dev process, testing, observability, and security guidelines.
+
+If you want, I can draft:
+- A detailed module manifest schema draft and example.
+- A runtime API spec with TypeScript signatures and examples.
+- An SSR bootstrap/runbook showing correct double-initialization handling and auth propagation.
+
+(If you want one of those deliverables now, tell me which and I’ll produce it.)
