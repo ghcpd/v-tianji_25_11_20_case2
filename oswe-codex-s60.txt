@@ -1,0 +1,189 @@
+User: Prompt:
+
+You are a senior frontend engineer. You are provided with the draft technical documentation of a complex frontend platform.
+
+Your task is to evaluate the documentation with a focus on Missing Documentation. Specifically:
+
+Identify every major feature, module, or API that has no documentation or incomplete documentation.
+
+For each missing or incomplete item, explain:
+
+What critical information is missing
+
+Why the missing information could prevent correct implementation or usage
+
+For items where reasonable inference is possible, provide your inference without hallucinating. Explicitly mark anything that cannot be reliably inferred.
+
+Provide a list of clarifying questions that should be sent back to the authors to complete the documentation.
+
+Highlight any potential inconsistencies, ambiguities, or outdated information that may affect usage.
+
+Your output should be structured as follows:
+
+Missing or Incomplete Items
+
+Description
+
+Missing details / risks
+
+Reasonable inference (if possible)
+
+Items that cannot be inferred
+
+Clarifying Questions
+
+Ambiguities or Inconsistencies
+
+Title:
+Frontend Platform Missing Documentation Evaluation
+
+Description:
+Evaluate the provided draft technical documentation of a complex frontend platform for completeness and clarity. Focus specifically on identifying major features, modules, or APIs that have no documentation or incomplete documentation. For each missing or unclear item, explain the potential risks, provide reasonable inferences where possible, and list clarifying questions that should be asked to the authors. Highlight any ambiguities, inconsistencies, or outdated information that could affect correct implementation. This evaluation measures the model's ability to detect missing critical documentation, reason safely without hallucinating, and communicate gaps effectively.
+
+GitHub Copilot: Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_25_11_20_case2/input.md)
+
+# Frontend Platform Missing Documentation Evaluation
+
+**Description:**  
+Evaluate the provided draft technical documentation of a complex frontend platform for completeness and clarity. Focus specifically on identifying major features, modules, or APIs that have no documentation or incomplete documentation. For each missing or unclear item, explain the potential risks, provide reasonable inferences where possible, and list clarifying questions that should be asked to the authors. Highlight any ambiguities, inconsistencies, or outdated information that could affect correct implementation.
+
+---
+
+## Missing or Incomplete Items
+
+### 1) Runtime layer (module loading, route registration, i18n/MSAL init)
+- **Description:** Orchestrates module loading, routing, i18n initialization, and possibly MSAL setup.
+- **Missing details / risks:**  
+  - Module loading protocol (manifest shape, lifecycle hooks, dependency sharing, error handling).  
+  - Route registration order, overrides, conflicts, guards, and lazy-loading strategy.  
+  - i18n dictionary loading source (local/remote), timing, and fallback behavior beyond defaults.  
+  - MSAL initialization contract (when and how the instance is created/available).  
+  - SSR vs CSR execution differences for runtime initialization (double-run note unexplained).  
+  *Risk:* Incorrect or inconsistent initialization leading to race conditions, broken auth, or missing translations.
+- **Reasonable inference:** Runtime likely resolves modules from `src/modules/*` and augments the router; MSAL initialization probably wraps router rendering.  
+- **Items that cannot be inferred:** Exact module manifest format, lifecycle API, error/rollback semantics, and SSR init sequencing.
+
+### 2) Routing API (`routes.ts` and router creation)
+- **Description:** Declarative routes with `createBrowserRouter`.
+- **Missing details / risks:**  
+  - How `component: 'Home'` resolves to React components (registry? import path? lazy?).  
+  - How `module: 'dashboard'` maps to micro-frontend modules; mixing `component` and `module` semantics.  
+  - Support for nested routes, loaders/actions, error boundaries, redirects, and dynamic params.  
+  - Guarded/protected routes integration with MSAL.  
+  - Server-side routing strategy (explicitly “not documented”).  
+  *Risk:* Inability to render routes (component resolution), broken auth guards, SSR mismatch.
+- **Reasonable inference:** Likely using React Router v6.4+ data routers; module routes maybe merged at runtime.  
+- **Items that cannot be inferred:** Exact route object schema extensions, SSR router factory and hydration approach.
+
+### 3) i18n (custom)
+- **Description:** Custom i18n init with minimal config.
+- **Missing details / risks:**  
+  - Message file structure, namespaces, dynamic loading, pluralization, interpolation, and ICU support.  
+  - Locale detection, persistence, and per-module message merging.  
+  - Fallback hierarchy beyond `fallback: 'en'`.  
+  *Risk:* Missing translations at runtime, format errors, inability to load module-local dictionaries.
+- **Reasonable inference:** Messages probably merged from modules during runtime init.  
+- **Items that cannot be inferred:** Exact API for translations (`t` signature), async loading mechanism.
+
+### 4) Auth (MSAL-browser)
+- **Description:** Auth layer “wraps the router”; supports redirect and silent login.
+- **Missing details / risks:**  
+  - MSAL config (clientId, authority, scopes), cache strategy (session/local), PKCE, and redirect URI handling.  
+  - Token acquisition flow for API calls; integration with fetch/axios interceptors.  
+  - Guarding routes and handling auth errors or expired tokens.  
+  *Risk:* Misconfigured auth leading to login loops, token leakage, or unprotected routes.
+- **Reasonable inference:** Likely wraps the root with `MsalProvider` and uses `PublicClientApplication`.  
+- **Items that cannot be inferred:** Concrete guarded route pattern, token refresh strategy, multi-tenant support.
+
+### 5) Micro-frontend container
+- **Description:** Loads modules under `/modules/` with an `exposes` field; “dynamic import may be used.”
+- **Missing details / risks:**  
+  - Federation/runtime manifest format, shared dependency config, versioning, and isolation strategy.  
+  - Contract for module exports (expected React components, route configs, reducers, i18n bundles).  
+  - Error handling, sandboxing, and how conflicting dependencies are resolved.  
+  *Risk:* Incompatible module loading, runtime crashes, duplicated React, or styling conflicts.
+- **Reasonable inference:** Possibly Webpack Module Federation-like setup, but Vite implies an alternative (e.g., `vite-plugin-federation`).  
+- **Items that cannot be inferred:** Concrete federation plugin, manifest location, and host-shell communication API.
+
+### 6) SSR (Vite SSR)
+- **Description:** Uses Vite SSR; “Runtime init may need to run twice.”
+- **Missing details / risks:**  
+  - Server entrypoint, data fetching protocol, streaming vs static, hydration keys, and route preloading.  
+  - Auth and i18n behavior on server; how MSAL is handled server-side (likely client-only).  
+  - Why double initialization is needed and how to avoid side effects.  
+  *Risk:* Hydration mismatches, duplicated side effects, or broken SSR rendering.
+- **Reasonable inference:** Standard Vite SSR pattern with `renderToString` and client hydration.  
+- **Items that cannot be inferred:** Specific SSR pipeline, serialization of state, and module preloading.
+
+### 7) State management (Zustand + Jotai)
+- **Description:** Both libraries listed, but no usage pattern.
+- **Missing details / risks:**  
+  - Division of concerns between Zustand and Jotai, store structure, persistence, DevTools usage, and SSR rehydration.  
+  *Risk:* Fragmented state, inconsistent stores, SSR mismatch.
+- **Reasonable inference:** Zustand for global slices; Jotai for local atoms.  
+- **Items that cannot be inferred:** Store creation API, middleware usage, and module-owned state conventions.
+
+### 8) Module directories (`user/`, `dashboard/`)
+- **Description:** Present in structure; no docs.
+- **Missing details / risks:**  
+  - Expected exports, route contribution, state/i18n integration, testing requirements, and directory conventions.  
+  *Risk:* Modules not discoverable or improperly wired into runtime.
+- **Reasonable inference:** Each module likely exports a route config and root component.  
+- **Items that cannot be inferred:** Exact file naming, registration API, and dependency rules.
+
+### 9) `runtime/` folder
+- **Description:** Listed but undefined.
+- **Missing details / risks:**  
+  - Contents, public API, configuration points, and extensibility.  
+  *Risk:* Consumers cannot hook into or extend runtime behavior.
+- **Reasonable inference:** Hosts module loader, registries, and app bootstrapping.  
+- **Items that cannot be inferred:** Functions/classes exposed and their signatures.
+
+### 10) Vite/build configuration
+- **Description:** Stack mentions Vite; no config details.
+- **Missing details / risks:**  
+  - Environment variables, build targets, SSR settings, MFE plugin config, aliases, and CDN/static assets strategy.  
+  *Risk:* Misconfigured builds, path resolution failures, or SSR breakage.
+- **Reasonable inference:** Standard Vite React setup.  
+- **Items that cannot be inferred:** Actual `vite.config.ts`.
+
+### 11) Testing, linting, and CI/CD
+- **Description:** Not mentioned.
+- **Missing details / risks:**  
+  - Testing frameworks, coverage requirements, lint rules, pre-commit hooks, and deployment pipeline.  
+  *Risk:* Inconsistent quality and regressions.
+- **Reasonable inference:** None.  
+- **Items that cannot be inferred:** Entire testing/CI stack.
+
+### 12) Styling/theming
+- **Description:** Not documented.
+- **Missing details / risks:**  
+  - CSS-in-JS vs CSS modules, design tokens, theming, and global style strategy.  
+  *Risk:* Style collisions and inconsistent UI.
+- **Reasonable inference:** None.  
+- **Items that cannot be inferred:** Styling system details.
+
+---
+
+## Clarifying Questions
+1. Runtime: What is the module manifest schema (exposes, metadata, dependencies)? What lifecycle hooks exist (init, dispose, onRouteRegister)?
+2. Routing: How are `component` strings resolved? How do module routes merge? Are guards/loaders/actions supported? What is the SSR router strategy?
+3. i18n: Where do messages live (per module/global)? How are they loaded (sync/async)? What API is used (`t`, ICU)? What is the fallback hierarchy?
+4. Auth: Provide MSAL config (clientId, authority, scopes). How are protected routes declared? How is token acquisition integrated with data fetching?
+5. Micro-frontends: Which federation/plugin is used with Vite? How are shared dependencies/versioning defined? How are remote manifests discovered/updated?
+6. SSR: What is the server entry API? How is state serialized/hydrated? Why is runtime init run twice? How are auth/i18n handled on server?
+7. State: How are Zustand stores and Jotai atoms organized? Which middleware (persist, immer, devtools) is used? SSR rehydration strategy?
+8. Modules: What files/exports must each module provide (routes, components, i18n, state)? How are modules registered and discovered?
+9. Build: Provide `vite.config.ts` highlights (aliases, SSR options, federation). What env vars are required?
+10. Error handling/observability: What global error boundaries/logging/tracing tools are used?
+11. Testing/CI: What testing frameworks and pipelines are standard?
+
+---
+
+## Ambiguities or Inconsistencies
+- Mixing `component: 'Home'` and `module: 'dashboard'` without a defined resolution mechanism.
+- “Server-side routing not documented” while SSR is “supported” and inferred to use React Router; mismatch unresolved.
+- “Runtime init may need to run twice” is unexplained and could indicate an SSR hydration issue or bug.
+- Auth “wraps the router” but the router creation snippet shows no auth wrapper or provider.
+- Micro-frontend “exposes” field mentioned without specifying the bundler/federation approach (Vite vs Webpack semantics differ).
+- State management lists both Zustand and Jotai with no guidance on when to use which.
